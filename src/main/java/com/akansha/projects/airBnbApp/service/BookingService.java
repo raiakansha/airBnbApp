@@ -3,6 +3,8 @@ package com.akansha.projects.airBnbApp.service;
 import com.akansha.projects.airBnbApp.dto.BookingDto;
 import com.akansha.projects.airBnbApp.dto.request.BookingRequest;
 import com.akansha.projects.airBnbApp.dto.GuestDto;
+import com.stripe.exception.StripeException;
+import com.stripe.model.Event;
 
 import java.util.List;
 
@@ -14,4 +16,8 @@ public interface BookingService {
     BookingDto addGuests(Long bookingId, List<GuestDto> guestDtoList);
 
      String initiatePayments(Long bookingId);
+
+    void capturePayment(Event event);
+
+    void cancelBooking(Long bookingId);
 }
