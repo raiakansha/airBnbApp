@@ -3,7 +3,7 @@ package com.akansha.projects.airBnbApp.service.impl;
 import com.akansha.projects.airBnbApp.entity.Booking;
 import com.akansha.projects.airBnbApp.entity.User;
 import com.akansha.projects.airBnbApp.repository.BookingRepository;
-import com.akansha.projects.airBnbApp.service.ICheckoutService;
+import com.akansha.projects.airBnbApp.service.CheckoutService;
 import com.stripe.exception.StripeException;
 import com.stripe.model.Customer;
 import com.stripe.model.checkout.Session;
@@ -19,7 +19,7 @@ import java.math.BigDecimal;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-public class CheckoutServiceImpl implements ICheckoutService {
+public class CheckoutServiceImpl implements CheckoutService {
 
     private final BookingRepository bookingRepository;
     @Override

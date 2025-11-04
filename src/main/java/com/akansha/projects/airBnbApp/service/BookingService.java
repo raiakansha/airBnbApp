@@ -7,6 +7,7 @@ import com.stripe.exception.StripeException;
 import com.stripe.model.Event;
 
 import java.util.List;
+import java.util.Map;
 
 
 public interface BookingService {
@@ -20,4 +21,8 @@ public interface BookingService {
     void capturePayment(Event event);
 
     void cancelBooking(Long bookingId);
+
+    String getBookingStatus(Long bookingId);
+
+    List<BookingDto> getAllBookingsForHotelId(Long hotelId);
 }

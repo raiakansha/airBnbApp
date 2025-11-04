@@ -20,6 +20,8 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+import static com.akansha.projects.airBnbApp.util.AppUtils.getCurrentUser;
+
 @Service
 @Slf4j
 @RequiredArgsConstructor
@@ -126,5 +128,17 @@ public class HotelServiceImpl implements HotelService {
                 .map(room -> modelMapper.map(room, RoomDto.class))
                 .toList();
         return new HotelInfoDto(modelMapper.map(hotel, HotelDto.class), rooms);
+    }
+
+    @Override
+    public List<HotelDto> getAllHotels() {
+
+        User owner = getCurrentUser();
+        log.info("Getting all hotels for for the admin user with ID : {}", owner.getId());
+        List<Hotel> hotels = hotelRepository.findByOwner(owner);
+
+        return hotels.stream()
+                .map(hotel -> modelMapper.map(hotel, HotelDto.class))
+                .toList();
     }
 }

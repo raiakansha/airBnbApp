@@ -9,7 +9,7 @@ import com.akansha.projects.airBnbApp.exception.ResourceNotFoundException;
 import com.akansha.projects.airBnbApp.exception.UnAuthorisedException;
 import com.akansha.projects.airBnbApp.repository.*;
 import com.akansha.projects.airBnbApp.service.BookingService;
-import com.akansha.projects.airBnbApp.service.ICheckoutService;
+import com.akansha.projects.airBnbApp.service.CheckoutService;
 import com.akansha.projects.airBnbApp.strategy.PricingService;
 import com.stripe.exception.StripeException;
 import com.stripe.model.Event;
@@ -20,7 +20,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +28,8 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+
+import static com.akansha.projects.airBnbApp.util.AppUtils.getCurrentUser;
 
 @Service
 @Slf4j
@@ -39,7 +41,7 @@ public class BookingServiceImpl implements BookingService {
     private final InventoryRepository inventoryRepository;
     private final BookingRepository bookingRepository;
     private final GuestRepository guestRepository;
-    private final ICheckoutService checkoutService;
+    private final CheckoutService checkoutService;
     private final PricingService pricingService;
 
     private final ModelMapper modelMapper;
@@ -206,11 +208,37 @@ public class BookingServiceImpl implements BookingService {
         }
     }
 
-    private boolean hasBookingExpired(Booking booking) {
-        return booking.getCreatedAt().plusMonths(10).isBefore(LocalDateTime.now());
+    @Override
+    public String getBookingStatus(Long bookingId) {
+        Booking booking = bookingRepository.findById(bookingId).orElseThrow(() ->
+                new ResourceNotFoundException("Booking not found with id: "+ bookingId));
+
+        User user = getCurrentUser();
+
+        if(!user.equals(booking.getUser())){
+            throw new UnAuthorisedException("Booking does not belong to this user with id :{}" + user.getId());
+        }
+
+        return booking.getBookingStatus().name();
     }
 
-    public User getCurrentUser() {
-        return (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+    @Override
+    public List<BookingDto> getAllBookingsForHotelId(Long hotelId) {
+        Hotel hotel = hotelRepository.findById(hotelId).orElseThrow(
+                () -> new ResourceNotFoundException("Hotel not found with Id: {}" + hotelId));
+
+        User user = getCurrentUser();
+
+        if(!user.equals(hotel.getOwner())) throw new AccessDeniedException("Your are not the owner of this hotel");
+
+        List<Booking> bookings = bookingRepository.findByHotel(hotel);
+
+        return bookings.stream()
+                .map(booking -> modelMapper.map(booking, BookingDto.class))
+                .toList();
+    }
+
+    private boolean hasBookingExpired(Booking booking) {
+        return booking.getCreatedAt().plusMonths(10).isBefore(LocalDateTime.now());
     }
 }

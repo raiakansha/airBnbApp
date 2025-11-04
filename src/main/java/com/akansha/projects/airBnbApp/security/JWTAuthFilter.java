@@ -1,7 +1,7 @@
 package com.akansha.projects.airBnbApp.security;
 
 import com.akansha.projects.airBnbApp.entity.User;
-import com.akansha.projects.airBnbApp.service.IUserService;
+import com.akansha.projects.airBnbApp.service.UserService;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -24,7 +24,7 @@ import java.io.IOException;
 public class JWTAuthFilter extends OncePerRequestFilter {
 
     private final JWTService jwtService;
-    private final IUserService userService;
+    private final UserService userService;
     @Autowired
     @Qualifier("handlerExceptionResolver")
     private HandlerExceptionResolver handlerExceptionResolver;
