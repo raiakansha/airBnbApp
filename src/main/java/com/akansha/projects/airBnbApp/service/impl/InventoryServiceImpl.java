@@ -1,11 +1,16 @@
 package com.akansha.projects.airBnbApp.service.impl;
 
 import com.akansha.projects.airBnbApp.dto.HotelDto;
+import com.akansha.projects.airBnbApp.dto.InventoryDto;
 import com.akansha.projects.airBnbApp.dto.request.HotelSearchRequest;
+import com.akansha.projects.airBnbApp.dto.request.UpdateInventoryRequestDto;
 import com.akansha.projects.airBnbApp.entity.Hotel;
 import com.akansha.projects.airBnbApp.entity.Inventory;
 import com.akansha.projects.airBnbApp.entity.Room;
+import com.akansha.projects.airBnbApp.entity.User;
+import com.akansha.projects.airBnbApp.exception.ResourceNotFoundException;
 import com.akansha.projects.airBnbApp.repository.InventoryRepository;
+import com.akansha.projects.airBnbApp.repository.RoomRepository;
 import com.akansha.projects.airBnbApp.service.InventoryService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -13,11 +18,16 @@ import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
+
+import static com.akansha.projects.airBnbApp.util.AppUtils.getCurrentUser;
 
 @Service
 @RequiredArgsConstructor
@@ -25,6 +35,7 @@ import java.time.temporal.ChronoUnit;
 public class InventoryServiceImpl implements InventoryService {
 
     private final InventoryRepository inventoryRepository;
+    private final RoomRepository roomRepository;
     private final ModelMapper modelMapper;
 
     @Override
@@ -61,5 +72,40 @@ public class InventoryServiceImpl implements InventoryService {
                 hotelSearchRequest.getRoomsCount(), dateCount, pageable);
 
         return hotelPage.map(hotel -> modelMapper.map(hotel, HotelDto.class));
+    }
+
+    @Override
+    public List<InventoryDto> getAllInventories(Long roomId) {
+        log.info("Getting all inventories by room id : {}",  roomId);
+        Room room = roomRepository.findById(roomId).orElseThrow(
+                () -> new ResourceNotFoundException("Room not found with id : "+ roomId)
+        );
+
+        User user = getCurrentUser();
+
+        if(!user.equals(room.getHotel().getOwner())) throw new AccessDeniedException("Your are not the owner of this hotel");
+
+        return inventoryRepository.findByRoomOrderByDate(room).stream()
+                .map(inventory -> modelMapper.map(inventory, InventoryDto.class))
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public void updateInventory(Long roomId, UpdateInventoryRequestDto updateInventoryRequestDto) {
+        log.info("Updating inventory for room id : {}",  roomId);
+        Room room = roomRepository.findById(roomId).orElseThrow(
+                () -> new ResourceNotFoundException("Room not found with id : "+ roomId)
+        );
+
+        User user = getCurrentUser();
+
+        if(!user.equals(room.getHotel().getOwner())) throw new AccessDeniedException("Your are not the owner of this hotel");
+
+        inventoryRepository.getInventoryAndLockBeforeUpdate(roomId, updateInventoryRequestDto.getStartDate(), updateInventoryRequestDto.getEndDate());
+        
+        inventoryRepository.updateInventory(roomId, updateInventoryRequestDto.getStartDate(), updateInventoryRequestDto.getEndDate(),
+                updateInventoryRequestDto.getClosed(), updateInventoryRequestDto.getSurgeFactor());
+
     }
 }

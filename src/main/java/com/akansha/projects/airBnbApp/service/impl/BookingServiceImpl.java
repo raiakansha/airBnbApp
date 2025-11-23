@@ -1,6 +1,7 @@
 package com.akansha.projects.airBnbApp.service.impl;
 
 import com.akansha.projects.airBnbApp.dto.BookingDto;
+import com.akansha.projects.airBnbApp.dto.HotelReportDto;
 import com.akansha.projects.airBnbApp.dto.request.BookingRequest;
 import com.akansha.projects.airBnbApp.dto.GuestDto;
 import com.akansha.projects.airBnbApp.entity.*;
@@ -25,7 +26,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
@@ -236,6 +240,44 @@ public class BookingServiceImpl implements BookingService {
         return bookings.stream()
                 .map(booking -> modelMapper.map(booking, BookingDto.class))
                 .toList();
+    }
+
+    @Override
+    public HotelReportDto getHotelReport(Long hotelId, LocalDate startDate, LocalDate endDate) {
+
+        Hotel hotel = hotelRepository.findById(hotelId).orElseThrow(
+                () -> new ResourceNotFoundException("Hotel not found with Id: {}" + hotelId));
+
+        User user = getCurrentUser();
+
+        if(!user.equals(hotel.getOwner())) throw new AccessDeniedException("Your are not the owner of this hotel");
+
+        LocalDateTime startDateTime = startDate.atStartOfDay();
+        LocalDateTime endDateTime = endDate.atTime(LocalTime.MAX);
+
+        List<Booking> bookings = bookingRepository.findByHotelAndCreatedAtBetween(hotel, startDateTime, endDateTime);
+
+        Long totalConfirmedBookings = bookings.stream()
+                .filter(booking -> booking.getBookingStatus() == BookingStatus.CONFIRMED)
+                .count();
+
+        BigDecimal totalRevenueofConfirmedBoking = bookings.stream()
+                .filter(booking -> booking.getBookingStatus() == BookingStatus.CONFIRMED)
+                .map(Booking::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal avgRevenue = totalConfirmedBookings == 0 ? BigDecimal.ZERO : totalRevenueofConfirmedBoking.divide(BigDecimal.valueOf(totalConfirmedBookings), RoundingMode.HALF_UP);
+
+        return new HotelReportDto(totalConfirmedBookings, totalRevenueofConfirmedBoking, avgRevenue);
+    }
+
+    @Override
+    public List<BookingDto> getMyBookings() {
+        User user = getCurrentUser();
+
+         return bookingRepository.findByUser(user).stream()
+                 .map(booking -> modelMapper.map(booking, BookingDto.class))
+                 .toList();
     }
 
     private boolean hasBookingExpired(Booking booking) {
