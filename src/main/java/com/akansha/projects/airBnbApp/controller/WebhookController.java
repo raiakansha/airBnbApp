@@ -17,16 +17,16 @@ public class WebhookController {
     @Value("${stripe.webhook.secret}")
     private String endpointSecret;
 
-    private BookingService bookingService;
+    private final BookingService bookingService;
 
-//    @PostMapping("/payment")
-//    public ResponseEntity<Void> capturePayments(@RequestBody String payload, @RequestHeader("Stripe-Signature") String sigHeader){
-//        try{
-//            Event event = Webhook.constructEvent(payload, sigHeader, endpointSecret);
-//            bookingService.capturePayment(event);
-//
-//        }catch (SignatureVerificationException e){
-//            throw new RuntimeException(e);
-//        }
-//    }
+    @PostMapping("/payment")
+    public ResponseEntity<Void> capturePayments(@RequestBody String payload, @RequestHeader("Stripe-Signature") String sigHeader){
+        try{
+            Event event = Webhook.constructEvent(payload, sigHeader, endpointSecret);
+            bookingService.capturePayment(event);
+            return ResponseEntity.noContent().build();
+        }catch (SignatureVerificationException e){
+            throw new RuntimeException(e);
+        }
+    }
 }

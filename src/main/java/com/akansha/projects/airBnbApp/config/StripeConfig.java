@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class StripeConfig {
-    public StripeConfig(@Value("{stripe.secret.key}") String stripeSecretkey) {
+    public StripeConfig(@Value("${stripe.secret.key}") String stripeSecretkey) {
         Stripe.apiKey = stripeSecretkey;
     }
 }

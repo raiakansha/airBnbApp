@@ -62,8 +62,8 @@ public class AuthService {
     public String refreshToken(String token){
         Long id = jwtService.getUserIdFromToken(token);
 
-        User user = userRepository.findById(id).orElseThrow( () ->  new ResourceNotFoundException("Ussr not found with :{}" + id));
+        User user = userRepository.findById(id).orElseThrow( () ->  new ResourceNotFoundException("User not found with id: " + id));
 
-        return jwtService.generateRefreshToken(user);
+        return jwtService.generateAccessToken(user);
     }
 }
